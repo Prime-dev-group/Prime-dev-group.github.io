@@ -36,16 +36,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const currentLanguage = localStorage.getItem('astromage_lang') || 'en';
         const isHi = currentLanguage === 'hi';
+        const yearParam = urlParams.get('year');
+        const activeYear = (yearParam === '2026' || yearParam === '2027')
+            ? Number(yearParam)
+            : (new Date() >= new Date(2027, 0, 1) ? 2027 : 2026);
 
         const tr = {
-            title_en: "2026 Yearly Forecast",
-            title_hi: "2026 वार्षिक भविष्यफल",
+            title_en: `${activeYear} Yearly Forecast`,
+            title_hi: `${activeYear} वार्षिक भविष्यफल`,
             back_en: "← Back to Horoscope",
             back_hi: "← राशिफल पर वापस जाएं",
             loading_en: "Loading forecast...",
             loading_hi: "भविष्यफल लोड हो रहा है...",
-            horoscope_en: "2026 Horoscope",
-            horoscope_hi: "2026 राशिफल",
+            horoscope_en: `${activeYear} Horoscope`,
+            horoscope_hi: `${activeYear} राशिफल`,
             error_en: "Sorry, we could not load the yearly horoscope at this time.",
             error_hi: "क्षमा करें, हम इस समय वार्षिक राशिफल लोड नहीं कर सके।",
             click_en: "Click to read",
@@ -65,11 +69,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         // Update static UI text
+        document.title = isHi ? `वार्षिक राशिफल ${activeYear} - Astromage` : `Yearly Horoscope ${activeYear} - Astromage`;
         document.querySelector('.subtitle').textContent = isHi ? tr.title_hi : tr.title_en;
-        document.querySelector('.back-link').textContent = isHi ? tr.back_hi : tr.back_en;
+        const backLink = document.querySelector('.back-link');
+        backLink.textContent = isHi ? tr.back_hi : tr.back_en;
+        if (yearParam === '2026' || yearParam === '2027') {
+            backLink.href = `index.html?year=${yearParam}`;
+        }
         loadingDiv.textContent = isHi ? tr.loading_hi : tr.loading_en;
 
-        const sourceData = isHi ? window.yearly_horoscope_2026_hi : window.yearly_horoscope_2026;
+        const sourceData = activeYear === 2027
+            ? (isHi ? window.yearly_horoscope_2027_hi : window.yearly_horoscope_2027)
+            : (isHi ? window.yearly_horoscope_2026_hi : window.yearly_horoscope_2026);
 
         if (typeof sourceData === 'undefined' || !sourceData) {
             throw new Error('Data not loaded. Please ensure data files are loaded correctly.');

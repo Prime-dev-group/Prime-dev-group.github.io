@@ -7,6 +7,14 @@
 let zodiacSigns = [];
 let currentLanguage = localStorage.getItem('astromage_lang') || 'en';
 
+function getActiveHoroscopeYear() {
+    const yearParam = new URLSearchParams(window.location.search).get('year');
+    if (yearParam === '2026' || yearParam === '2027') {
+        return Number(yearParam);
+    }
+    return new Date() >= new Date(2027, 0, 1) ? 2027 : 2026;
+}
+
 // --- DOM Elements ---
 const gridContainer = document.getElementById('zodiac-grid');
 const modal = document.getElementById('horoscope-modal');
@@ -149,8 +157,11 @@ function openModal(sign) {
     modalCompatibility.innerHTML = compatibilityText;
 
     // Populate Yearly Tab
-    // Populate Yearly Tab
-    let formattedForecast = sign.yearly_forecast || 'Yearly forecast not available.';
+    const activeYear = getActiveHoroscopeYear();
+    const rawYearlyForecast = (activeYear === 2027 && sign.yearly_forecast_2027)
+        ? sign.yearly_forecast_2027
+        : sign.yearly_forecast;
+    let formattedForecast = rawYearlyForecast || 'Yearly forecast not available.';
     // Simple markdown parsing for bold and newlines
     formattedForecast = formattedForecast
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -165,9 +176,13 @@ function openModal(sign) {
     // Create "Know More" button for Yearly
     const knowMoreYearlyBtn = document.createElement('a');
     knowMoreYearlyBtn.id = 'know-more-yearly-btn';
-    knowMoreYearlyBtn.href = `yearly-horoscope-details.html?sign=${englishSignName}`;
+    const yearParam = new URLSearchParams(window.location.search).get('year');
+    const yearQuery = (yearParam === '2026' || yearParam === '2027') ? `&year=${yearParam}` : '';
+    knowMoreYearlyBtn.href = `yearly-horoscope-details.html?sign=${englishSignName}${yearQuery}`;
     knowMoreYearlyBtn.className = 'know-more-btn';
-    knowMoreYearlyBtn.textContent = tr[currentLanguage].fullForecast;
+    knowMoreYearlyBtn.textContent = currentLanguage === 'hi'
+        ? `पूरा ${activeYear} राशिफल पढ़ें`
+        : `Read Full ${activeYear} Forecast`;
 
     // Append after yearly text
     modalYearlyText.parentNode.insertBefore(knowMoreYearlyBtn, modalYearlyText.nextSibling);
@@ -280,13 +295,17 @@ const tr = {
 
 function updateUIText(lang) {
     const t = tr[lang];
+    const activeYear = getActiveHoroscopeYear();
+    const yearlyLabel = lang === 'hi' ? `वार्षिक भविष्यफल ${activeYear}` : `Yearly Forecast ${activeYear}`;
+    const fullForecastLabel = lang === 'hi' ? `पूरा ${activeYear} राशिफल पढ़ें` : `Read Full ${activeYear} Forecast`;
+
     // tabs
     const tabForecast = document.querySelector('.tab-btn[data-tab="forecast"]');
     if (tabForecast) tabForecast.textContent = t.forecast;
     const tabProfile = document.querySelector('.tab-btn[data-tab="profile"]');
     if (tabProfile) tabProfile.textContent = t.profile;
     const tabYearly = document.querySelector('.tab-btn[data-tab="yearly"]');
-    if (tabYearly) tabYearly.textContent = t.yearly;
+    if (tabYearly) tabYearly.textContent = yearlyLabel;
     
     // meta labels
     const metaLabels = document.querySelectorAll('.meta-label');
@@ -317,7 +336,7 @@ function updateUIText(lang) {
     const knowMoreBtn = document.getElementById('know-more-btn');
     if(knowMoreBtn) knowMoreBtn.textContent = t.knowMore;
     const knowMoreYearlyBtn = document.getElementById('know-more-yearly-btn');
-    if(knowMoreYearlyBtn) knowMoreYearlyBtn.textContent = t.fullForecast;
+    if(knowMoreYearlyBtn) knowMoreYearlyBtn.textContent = fullForecastLabel;
 }
 
 // --- Initialization ---
@@ -366,11 +385,15 @@ async function handleShare(method) {
         text = currentSign.horoscope;
         icon = currentSign.icon;
     } else if (activeTab === 'yearly') {
-        title = `${currentSign.name} 2026 Forecast`;
-        // Extract only the 2026 Overview (first section before double newline)
-        if (currentSign.yearly_forecast) {
-            const parts = currentSign.yearly_forecast.split('\n\n');
-            text = parts[0]; // Gets the "**2026 Overview:** ..." part
+        const activeYear = getActiveHoroscopeYear();
+        title = `${currentSign.name} ${activeYear} Forecast`;
+        const rawYearlyForecast = (activeYear === 2027 && currentSign.yearly_forecast_2027)
+            ? currentSign.yearly_forecast_2027
+            : currentSign.yearly_forecast;
+        // Extract only the Overview (first section before double newline)
+        if (rawYearlyForecast) {
+            const parts = rawYearlyForecast.split('\n\n');
+            text = parts[0]; // Gets the "**2026/2027 Overview:** ..." part
         } else {
             text = 'Forecast not available.';
         }
